@@ -102,6 +102,35 @@ section[data-testid="stSidebar"] {
 """, unsafe_allow_html=True)
 
 
+/* Fix text visibility in dark UI */
+
+.stApp {
+    color: #f8fafc !important;
+}
+
+.stApp p,
+.stApp span,
+.stApp label,
+.stApp h1,
+.stApp h2,
+.stApp h3,
+.stMarkdown,
+[data-testid="stChatMessage"] p,
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] span {
+    color: #f8fafc !important;
+}
+
+[data-testid="stChatMessage"] {
+    color: #f8fafc !important;
+}
+
+[data-testid="stSidebar"] {
+    color: #f8fafc !important;
+}
+
+
+
 # --------------------------------
 # 3. Session State
 # --------------------------------
