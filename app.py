@@ -151,6 +151,74 @@ section[data-testid="stSidebar"] * {
     color: #ffffff !important;
 }
 
+/* Fix bottom chat area */
+
+[data-testid="stBottom"] {
+    background: #212121 !important;
+}
+
+[data-testid="stBottom"] > div {
+    background: #212121 !important;
+}
+
+[data-testid="stChatInput"] {
+    background: #303030 !important;
+    border: 1px solid #666666 !important;
+    border-radius: 18px !important;
+}
+
+[data-testid="stChatInput"] > div {
+    background: #303030 !important;
+    border-radius: 18px !important;
+}
+
+[data-testid="stChatInput"] textarea {
+    background: #303030 !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+[data-testid="stChatInput"] textarea::placeholder {
+    color: #bbbbbb !important;
+    -webkit-text-fill-color: #bbbbbb !important;
+}
+
+/* Fix file upload area */
+
+[data-testid="stFileUploaderDropzone"] {
+    background: #303030 !important;
+    border: 1px dashed #777777 !important;
+}
+
+[data-testid="stFileUploaderDropzone"] * {
+    color: #ffffff !important;
+}
+
+[data-testid="stFileUploaderDropzone"] button {
+    background: #444444 !important;
+    color: #ffffff !important;
+    border: 1px solid #777777 !important;
+}
+
+/* Fix sidebar white area */
+
+section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] {
+    background: #303030 !important;
+}
+
+section[data-testid="stSidebar"] input,
+section[data-testid="stSidebar"] textarea {
+    background: #303030 !important;
+    color: #ffffff !important;
+}
+
+/* Fix bottom toolbar */
+
+[data-testid="stBottom"] * {
+    color: #ffffff;
+}
+
+
 </style>
 """, unsafe_allow_html=True)
 
