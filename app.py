@@ -23,6 +23,7 @@ st.set_page_config(
 )
 
 
+
 # --------------------------------
 # 2. Custom CSS
 # --------------------------------
@@ -31,8 +32,16 @@ st.markdown("""
 <style>
 
 .stApp {
-    background: #212121;
-    color: #eeeeee;
+    background: #212121 !important;
+    color: #f5f5f5 !important;
+}
+
+[data-testid="stAppViewContainer"] {
+    background: #212121 !important;
+}
+
+[data-testid="stHeader"] {
+    background: #212121 !important;
 }
 
 #MainMenu, footer {
@@ -45,91 +54,105 @@ st.markdown("""
     padding-bottom: 7rem;
 }
 
+/* Sidebar */
+
 section[data-testid="stSidebar"] {
-    background: #171717;
+    background: #171717 !important;
     border-right: 1px solid #303030;
 }
 
-[data-testid="stChatMessage"] {
-    background: transparent;
-    border: none;
-    padding: 12px 5px;
+section[data-testid="stSidebar"] * {
+    color: #f5f5f5 !important;
 }
 
+/* Main text */
+
+.stMarkdown,
+.stMarkdown p,
+.stMarkdown span,
+.stMarkdown li,
+.stMarkdown h1,
+.stMarkdown h2,
+.stMarkdown h3,
+[data-testid="stChatMessage"] p,
+[data-testid="stChatMessage"] span {
+    color: #f5f5f5 !important;
+}
+
+/* Chat messages */
+
+[data-testid="stChatMessage"] {
+    background: transparent !important;
+    border: none;
+    padding: 12px 5px;
+    color: #f5f5f5 !important;
+}
+
+/* Chat input */
+
 [data-testid="stChatInput"] {
-    background: #303030;
-    border: 1px solid #555555;
-    border-radius: 18px;
+    background: #303030 !important;
+    border: 1px solid #555555 !important;
+    border-radius: 18px !important;
 }
 
 [data-testid="stChatInput"] textarea {
-    color: white !important;
+    color: #ffffff !important;
+    background: transparent !important;
 }
 
+[data-testid="stChatInput"] textarea::placeholder {
+    color: #bbbbbb !important;
+}
+
+/* Buttons */
+
 .stButton button {
-    background: #303030;
-    color: #eeeeee;
+    background: #303030 !important;
+    color: #ffffff !important;
     border: 1px solid #484848;
     border-radius: 12px;
     transition: 0.2s;
 }
 
 .stButton button:hover {
-    background: #414141;
+    background: #414141 !important;
     border-color: #888888;
-    color: white;
+    color: #ffffff !important;
 }
+
+/* Welcome screen */
 
 .welcome-title {
     text-align: center;
     font-size: 30px;
     font-weight: 600;
     margin-top: 120px;
+    color: #ffffff !important;
 }
 
 .welcome-subtitle {
     text-align: center;
-    color: #999999;
+    color: #bbbbbb !important;
     margin-bottom: 35px;
 }
 
+/* Sources expander */
+
 [data-testid="stExpander"] {
-    border: 1px solid #444444;
+    background: #292929 !important;
+    border: 1px solid #555555;
     border-radius: 10px;
+    color: #ffffff !important;
+}
+
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] p {
+    color: #ffffff !important;
 }
 
 </style>
 """, unsafe_allow_html=True)
-
-
-/* Fix text visibility in dark UI */
-
-.stApp {
-    color: #f8fafc !important;
-}
-
-.stApp p,
-.stApp span,
-.stApp label,
-.stApp h1,
-.stApp h2,
-.stApp h3,
-.stMarkdown,
-[data-testid="stChatMessage"] p,
-[data-testid="stSidebar"] p,
-[data-testid="stSidebar"] span {
-    color: #f8fafc !important;
-}
-
-[data-testid="stChatMessage"] {
-    color: #f8fafc !important;
-}
-
-[data-testid="stSidebar"] {
-    color: #f8fafc !important;
-}
-
-
 
 # --------------------------------
 # 3. Session State
