@@ -5,7 +5,11 @@ from document_loader import load_document
 from text_splitter import split_documents
 from embeddings import get_embedding_model
 from vector_store import create_vector_store
-from rag_pipeline import ask_question
+
+from rag_pipeline import (
+    ask_question,
+    get_suggested_questions
+)
 
 
 # --------------------------------
@@ -26,87 +30,72 @@ st.set_page_config(
 st.markdown("""
 <style>
 
-/* App background */
 .stApp {
     background: #212121;
     color: #eeeeee;
 }
 
-/* Hide Streamlit branding */
 #MainMenu, footer {
     visibility: hidden;
 }
 
-/* Main content */
 .block-container {
-    max-width: 850px;
+    max-width: 900px;
     padding-top: 2rem;
     padding-bottom: 7rem;
 }
 
-/* Sidebar */
 section[data-testid="stSidebar"] {
     background: #171717;
     border-right: 1px solid #303030;
 }
 
-/* Chat messages */
 [data-testid="stChatMessage"] {
     background: transparent;
     border: none;
     padding: 12px 5px;
 }
 
-/* Chat input */
 [data-testid="stChatInput"] {
     background: #303030;
     border: 1px solid #555555;
     border-radius: 18px;
 }
 
-/* Chat input text */
 [data-testid="stChatInput"] textarea {
     color: white !important;
 }
 
-/* Sidebar buttons */
 .stButton button {
-    border-radius: 10px;
-    border: 1px solid #444444;
-    background: #252525;
-    color: white;
+    background: #303030;
+    color: #eeeeee;
+    border: 1px solid #484848;
+    border-radius: 12px;
+    transition: 0.2s;
 }
 
 .stButton button:hover {
+    background: #414141;
     border-color: #888888;
-    background: #333333;
+    color: white;
 }
 
-/* Expander */
-[data-testid="stExpander"] {
-    border: 1px solid #444444;
-    border-radius: 10px;
-}
-
-/* Welcome heading */
 .welcome-title {
     text-align: center;
     font-size: 30px;
     font-weight: 600;
-    margin-top: 150px;
-    color: #eeeeee;
+    margin-top: 120px;
 }
 
 .welcome-subtitle {
     text-align: center;
     color: #999999;
-    font-size: 15px;
+    margin-bottom: 35px;
 }
 
-/* Small status text */
-.status-text {
-    color: #999999;
-    font-size: 13px;
+[data-testid="stExpander"] {
+    border: 1px solid #444444;
+    border-radius: 10px;
 }
 
 </style>
@@ -117,27 +106,32 @@ section[data-testid="stSidebar"] {
 # 3. Session State
 # --------------------------------
 
-if "vector_db" not in st.session_state:
-    st.session_state.vector_db = None
+defaults = {
+    "vector_db": None,
+    "messages": [],
+    "uploaded_names": [],
+    "suggestions": [],
+    "pending_question": None
+}
 
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+for key, value in defaults.items():
 
-if "uploaded_names" not in st.session_state:
-    st.session_state.uploaded_names = []
+    if key not in st.session_state:
+        st.session_state[key] = value
 
 
 # --------------------------------
-# 4. Embedding Model
+# 4. Load Embeddings
 # --------------------------------
 
 @st.cache_resource
 def load_embeddings():
+
     return get_embedding_model()
 
 
 # --------------------------------
-# 5. Process Uploaded Documents
+# 5. Process Documents
 # --------------------------------
 
 def process_files(files):
@@ -145,7 +139,9 @@ def process_files(files):
     all_documents = []
 
     for file in files:
+
         docs = load_document(file)
+
         all_documents.extend(docs)
 
     chunks = split_documents(all_documents)
@@ -163,63 +159,116 @@ def process_files(files):
         file.name for file in files
     ]
 
+    # Generate document-specific suggestions
+    st.session_state.suggestions = (
+        get_suggested_questions(vector_db)
+    )
+
+    # Clear old chat for new documents
+    st.session_state.messages = []
+
 
 # --------------------------------
-# 6. Show Sources
+# 6. Display Sources
 # --------------------------------
 
 def show_sources(sources):
 
     if sources:
 
-        with st.expander("📚 View sources"):
+        with st.expander("📚 View document sources"):
 
-            for i, source in enumerate(sources, 1):
+            for i, source in enumerate(sources, start=1):
 
                 st.markdown(
                     f"**{i}. {source['source']}**"
                 )
 
                 st.caption(
-                    f"Page: {source['page']}"
+                    f"Page / Sheet / Slide: {source['page']}"
                 )
 
                 st.write(
-                    source["content"][:250]
+                    source["content"][:300]
                 )
 
                 st.divider()
 
 
 # --------------------------------
-# 7. Sidebar
+# 7. Ask AI
+# --------------------------------
+
+def generate_answer(question):
+
+    st.session_state.messages.append({
+        "role": "user",
+        "content": question
+    })
+
+    try:
+
+        result = ask_question(
+            question,
+            st.session_state.vector_db
+        )
+
+        st.session_state.messages.append({
+            "role": "assistant",
+            "content": result["answer"],
+            "sources": result["sources"]
+        })
+
+    except Exception as e:
+
+        st.session_state.messages.append({
+            "role": "assistant",
+            "content": f"Error: {e}",
+            "sources": []
+        })
+
+
+# --------------------------------
+# 8. Sidebar
 # --------------------------------
 
 with st.sidebar:
 
     st.markdown("## 🧠 DocuMind AI")
 
-    st.caption("Your document assistant")
+    st.caption("Your personal document assistant")
 
     st.divider()
 
     if st.button("＋ New Chat", use_container_width=True):
 
         st.session_state.messages = []
+        st.session_state.pending_question = None
         st.rerun()
 
     st.divider()
 
-    st.markdown("### 📄 Your Documents")
+    st.markdown("### 📁 Uploaded Documents")
 
     if st.session_state.uploaded_names:
 
         for name in st.session_state.uploaded_names:
+
             st.caption(f"📄 {name}")
 
     else:
 
-        st.caption("No documents uploaded.")
+        st.caption("No documents uploaded yet.")
+
+    st.divider()
+
+    if st.session_state.vector_db is not None:
+
+        st.success("Documents ready")
+
+    else:
+
+        st.caption("Upload a document using the chatbox.")
 
     st.divider()
 
@@ -227,26 +276,28 @@ with st.sidebar:
 
 
 # --------------------------------
-# 8. Main Chat Area
+# 9. Welcome Screen
 # --------------------------------
 
 if not st.session_state.messages:
 
     st.markdown(
-        '<div class="welcome-title">How can I help you today?</div>',
+        '<div class="welcome-title">'
+        'How can I help you today?'
+        '</div>',
         unsafe_allow_html=True
     )
 
     st.markdown(
         '<div class="welcome-subtitle">'
-        'Upload a document or ask a question about your files.'
+        'Upload a document and start asking questions.'
         '</div>',
         unsafe_allow_html=True
     )
 
 
 # --------------------------------
-# 9. Display Chat History
+# 10. Chat History
 # --------------------------------
 
 for message in st.session_state.messages:
@@ -263,38 +314,82 @@ for message in st.session_state.messages:
 
 
 # --------------------------------
-# 10. Chat Input + Attachment
+# 11. AI Suggested Questions
 # --------------------------------
 
-prompt = st.chat_input(
-    "Ask anything...",
+if (
+    st.session_state.vector_db is not None
+    and not st.session_state.messages
+    and st.session_state.suggestions
+):
+
+    st.markdown("#### ✨ You can ask")
+
+    suggestions = st.session_state.suggestions
+
+    for i in range(0, len(suggestions), 2):
+
+        cols = st.columns(2)
+
+        for j, col in enumerate(cols):
+
+            index = i + j
+
+            if index < len(suggestions):
+
+                with col:
+
+                    if st.button(
+                        suggestions[index],
+                        key=f"suggestion_{index}",
+                        use_container_width=True
+                    ):
+
+                        st.session_state.pending_question = (
+                            suggestions[index]
+                        )
+
+
+# --------------------------------
+# 12. Chat Input with File Upload
+# --------------------------------
+
+chat_input = st.chat_input(
+    "Message DocuMind...",
     accept_file="multiple",
-    file_type=["pdf", "txt"]
+    file_type=[
+        "pdf",
+        "txt",
+        "docx",
+        "xlsx",
+        "xls",
+        "csv",
+        "pptx",
+        "md",
+        "json"
+    ]
 )
 
 
-if prompt:
+# --------------------------------
+# 13. Handle Chat Input
+# --------------------------------
 
-    question = prompt.text.strip()
-    files = prompt.files
+if chat_input:
 
-    # Process attached files
-    if files:
+    question = chat_input.text.strip()
+    uploaded_files = chat_input.files
+
+    # Process attached documents
+    if uploaded_files:
 
         try:
 
-            with st.spinner("Reading your documents..."):
+            with st.spinner("Reading and processing documents..."):
 
-                process_files(files)
+                process_files(uploaded_files)
 
-            st.session_state.messages.append({
-                "role": "assistant",
-                "content": (
-                    "Your document is ready! "
-                    "You can now ask questions about it."
-                ),
-                "sources": []
-            })
+            st.toast("Documents processed successfully!")
 
         except Exception as e:
 
@@ -302,48 +397,41 @@ if prompt:
 
             st.stop()
 
-    # Ask question if text is provided
+    # Ask question if user entered text
     if question:
-
-        st.session_state.messages.append({
-            "role": "user",
-            "content": question
-        })
 
         if st.session_state.vector_db is None:
 
             st.session_state.messages.append({
                 "role": "assistant",
                 "content": (
-                    "Please attach and upload a PDF or TXT "
-                    "document before asking document-based questions."
+                    "Please upload a document first, "
+                    "then ask your question."
                 ),
                 "sources": []
             })
 
         else:
 
-            try:
+            with st.spinner("Thinking..."):
 
-                with st.spinner("Thinking..."):
+                generate_answer(question)
 
-                    result = ask_question(
-                        question,
-                        st.session_state.vector_db
-                    )
+    st.rerun()
 
-                st.session_state.messages.append({
-                    "role": "assistant",
-                    "content": result["answer"],
-                    "sources": result["sources"]
-                })
 
-            except Exception as e:
+# --------------------------------
+# 14. Handle Suggestion Click
+# --------------------------------
 
-                st.session_state.messages.append({
-                    "role": "assistant",
-                    "content": f"Error: {e}",
-                    "sources": []
-                })
+if st.session_state.pending_question:
+
+    question = st.session_state.pending_question
+
+    st.session_state.pending_question = None
+
+    with st.spinner("Thinking..."):
+
+        generate_answer(question)
 
     st.rerun()
